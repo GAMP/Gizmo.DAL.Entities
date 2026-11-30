@@ -47,6 +47,24 @@ namespace Gizmo.DAL
             return PassPeriod(period.Options, branchLocalNow, period.StartDate, period.EndDate, times);
         }
 
+        /// <summary>
+        /// Checks if passes period. All period fields (StartDate/EndDate and day-time seconds) are interpreted as branch-local wall-clock.
+        /// </summary>
+        /// <param name="period">Period.</param>
+        /// <param name="branchLocalNow">Current time in the branch's local time zone.</param>
+        /// <returns>Result</returns>
+        public static PassPeriodResult PassPeriod(this DAL.Entities.DiscountPeriod? period, DateTime branchLocalNow)
+        {
+            if (period == null)
+                return PassPeriodResult.Success;
+
+            var times = (period.Days ?? Enumerable.Empty<DAL.Entities.DiscountPeriodDay>())
+                .ToDictionary(
+                d => d.Day,
+                d => (IReadOnlyList<DayTimeRange>)[.. d.Times.Select(t => new DayTimeRange(t.StartSecond, t.EndSecond))]);
+            return PassPeriod(period.Options, branchLocalNow, period.StartDate, period.EndDate, times);
+        }
+
         static PassPeriodResult PassPeriod(DAL.Entities.PeriodOptionType options,
             DateTime branchLocalNow,
             DateTime? periodStart,
